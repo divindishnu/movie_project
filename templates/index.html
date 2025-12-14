@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Recommendation System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        /* 🌈 Background and font */
+        body {
+            background: linear-gradient(135deg, #141E30, #243B55);
+            color: #fff;
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 80px;
+        }
+
+        /* 💎 Glassmorphic container */
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            max-width: 750px;
+            width: 90%;
+        }
+
+        h1 {
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 30px;
+            letter-spacing: 1px;
+        }
+
+        select, button {
+            border-radius: 10px;
+        }
+
+        /* 🖱️ Button effects */
+        .btn-custom {
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-custom:hover {
+            background: linear-gradient(90deg, #0072ff, #00c6ff);
+            transform: scale(1.03);
+        }
+
+        /* 🎞️ Movie cards */
+        .card {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            border: none;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* 🔍 Search input */
+        #searchInput {
+            margin-bottom: 10px;
+        }
+
+        label {
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 Movie Recommender</h1>
+        
+        <div class="mb-3">
+            <label for="searchInput" class="form-label">Search for a movie:</label>
+            <input type="text" id="searchInput" class="form-control" placeholder="Type to filter movies...">
+        </div>
+
+        <div class="mb-3">
+            <select id="movieSelect" class="form-select">
+                <option selected disabled>Loading movies...</option>
+            </select>
+        </div>
+
+        <button id="recommendBtn" class="btn btn-custom w-100">✨ Get Recommendations</button>
+
+        <div id="recommendations" class="mt-4"></div>
+    </div>
+
+    <script>
+        let allMovies = [];
+
+        // Fetch movies from backend
+        async function loadMovies() {
+            try {
+                const res = await fetch("/movies");
+                allMovies = await res.json();
+                const select = document.getElementById("movieSelect");
+                select.innerHTML = '<option selected disabled>Select a movie</option>';
+                allMovies.forEach(m => {
+                    const opt = document.createElement("option");
+                    opt.value = m;
+                    opt.textContent = m;
+                    select.appendChild(opt);
+                });
+            } catch (error) {
+                alert("Error loading movies: " + error);
+            }
+        }
+
+        // Filter dropdown when typing
+        document.getElementById("searchInput").addEventListener("input", e => {
+            const query = e.target.value.toLowerCase();
+            const select = document.getElementById("movieSelect");
+            select.innerHTML = '<option selected disabled>Select a movie</option>';
+            allMovies
+                .filter(m => m.toLowerCase().includes(query))
+                .forEach(m => {
+                    const opt = document.createElement("option");
+                    opt.value = m;
+                    opt.textContent = m;
+                    select.appendChild(opt);
+                });
+        });
+
+        // Get recommendations
+        document.getElementById("recommendBtn").addEventListener("click", async () => {
+            const movie = document.getElementById("movieSelect").value;
+            const container = document.getElementById("recommendations");
+            container.innerHTML = "";
+
+            if (!movie) {
+                container.innerHTML = `<div class="alert alert-warning text-dark">Please select a movie!</div>`;
+                return;
+            }
+
+            const res = await fetch(`/recommend?movie=${encodeURIComponent(movie)}`);
+            const data = await res.json();
+
+            if (data.error) {
+                container.innerHTML = `<div class='alert alert-danger text-dark'>${data.error}</div>`;
+                return;
+            }
+
+            data.forEach(d => {
+                const card = document.createElement("div");
+                card.className = "card";
+                card.innerHTML = `
+                    <h5 class="fw-bold">${d.name}</h5>
+                    <p><b>Genre:</b> ${d.genre}</p>
+                    <p><b>Director:</b> ${d.director}</p>
+                    <p><b>Star:</b> ${d.star}</p>
+                    <p><b>Year:</b> ${d.year}</p>
+                    <p><b>Rating:</b> ⭐ ${d.score}</p>
+                `;
+                container.appendChild(card);
+            });
+        });
+
+        loadMovies();
+    </script>
+</body>
+</html>
